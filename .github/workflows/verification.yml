@@ -24,7 +24,7 @@ jobs:
           def headings(path):
               return [line.strip() for line in Path(path).read_text().splitlines() if line.startswith("## ")]
           expected = headings("PRD_TEMPLATE.md")
-          actual = headings("EXAMPLE_PRD.md")[:-1]  # temporary negative control
+          actual = headings("EXAMPLE_PRD.md")
           assert len(expected) == len(set(expected)) >= 8, expected
           assert "## Dependencies & Risks" in expected
           assert "## Post-Launch Plan" in expected
