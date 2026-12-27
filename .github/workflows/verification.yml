@@ -19,6 +19,18 @@ jobs:
           test -s EXAMPLE_PRD.md
           grep -qi problem PRD_TEMPLATE.md
           grep -qi metrics PRD_TEMPLATE.md
+          python3 - <<'PY'
+          from pathlib import Path
+          def headings(path):
+              return [line.strip() for line in Path(path).read_text().splitlines() if line.startswith("## ")]
+          expected = headings("PRD_TEMPLATE.md")
+          actual = headings("EXAMPLE_PRD.md")
+          assert len(expected) == len(set(expected)), expected
+          assert expected == ["## Executive Summary","## Background & Context","## Goals & Success Criteria","## User Personas & Use Cases","## Product Requirements","## User Experience & Design","## Technical Specifications","## Go-to-Market Strategy","## Dependencies & Risks","## Timeline & Milestones","## Resources & Team","## Post-Launch Plan","## Appendix"], "Update the approved section list when the template structure intentionally changes"
+          assert "## Dependencies & Risks" in expected
+          assert "## Post-Launch Plan" in expected
+          assert actual == expected, (expected, actual)
+          PY
       - name: Record evidence
         if: always()
         run: |
