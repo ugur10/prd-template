@@ -1,10 +1,15 @@
-## Verification policy
-
-1. Before coding, state the user-visible outcome, risk and a failure case. For new projects add a repeatable test command, read-only CI on pull requests and a verification report. Preserve stricter project instructions.
-2. Derive expected results from requirements. For a bug reproduce it first. Add a regression test, run the relevant suite and inspect the full diff. Never weaken checks to obtain a pass. Check changed UI in a real browser or native app. Use fixtures and isolated storage, never production credentials.
-3. Run the project checks below. Review dependency and permission changes. Keep changes small and reversible. Do not publish or deploy on the strength of a build alone.
-4. For meaningful changes request a separate AI reviewer with fresh context to inspect requirements, diff, tests and failure paths. Resolve findings and rerun affected checks. If unavailable report review pending. Require qualified human review before shipping changes involving money movement, authentication, permissions, destructive actions or migrations.
-5. End each task with a short report. Include outcome and risk, commands with actual results, user journeys exercised, independent findings, skipped checks, rollback and ship or hold recommendation. Distinguish pending, failed and passed. Hold release on unresolved material risks or missing required review.
+# Verification
+1. Record the original acceptance criteria, failure cases and highest applicable risk in the PR or local change note before editing.
+2. Low (UI, copy, styling) — run typecheck, lint, build and a quick visual check of the affected screen. Mark unsupported checks explicitly.
+3. Medium (features, logic, storage) — add requirement-based tests before implementation, show the expected initial failure, then run the suite and the changed journey end to end.
+4. Medium and High — require a separate AI review of the latest diff against the original criteria and failure cases. Record the reviewed SHA and resolve material findings before merge.
+5. High (auth, payments, permissions, deletion, migrations) — add adversarial edge cases, verify access boundaries and data preservation on isolated fixtures, and record explicit human sign-off on the final revision before merge or release.
+6. Each tier includes the lower tiers. Reserve adversarial testing for High. Hold if required evidence is missing or a required check fails.
+7. Scan staged changes with Gitleaks before committing. Stop on a finding or scanner failure. Never print secrets or bypass a failing hook.
+8. Use a PR for default-branch changes. Require a green verify job on the current revision. Report missing server enforcement. Never weaken tests to pass.
+9. Before shipping an app, exercise the release build in preview or staging, restore the previous build on isolated data and verify the same journey and saved state.
+10. For shipped apps, verify a synthetic failure produces a structured log with version, operation and error code, without payloads or credentials.
+11. Low report in two lines (change and risk, checks and gaps). Medium adds brief test, E2E and review evidence. High adds full check results, adversarial cases, security, recovery, sign-off and release decision. Include release evidence whenever shipping.
 
 ### Project checks
 
@@ -15,4 +20,4 @@ grep -qi problem PRD_TEMPLATE.md
 grep -qi metrics PRD_TEMPLATE.md
 ```
 
-Check that the example covers the problem and measurable outcomes. Treat compilation and configuration checks as smoke checks only. Record missing behavior coverage explicitly.
+Check that the example covers the problem and measurable outcomes.

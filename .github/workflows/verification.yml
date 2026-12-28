@@ -6,9 +6,29 @@ on:
 permissions:
   contents: read
 jobs:
-  verify:
+  secrets:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Scan incoming commits
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          range="$HEAD_SHA"
+          if [[ -n "$BASE" && ! "$BASE" =~ ^0+$ ]] && git cat-file -e "$BASE^{commit}"; then
+            range="$BASE..$HEAD_SHA"
+          fi
+          docker run --rm -v "$PWD:/src:ro" -w /src \
+            -e GIT_CONFIG_COUNT=1 -e GIT_CONFIG_KEY_0=safe.directory -e GIT_CONFIG_VALUE_0=/src \
+            zricethezav/gitleaks:v8.28.0 git --redact --no-banner --log-opts="$range" .
+  project:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
         with:
@@ -31,7 +51,16 @@ jobs:
           assert "## Post-Launch Plan" in expected
           assert actual == expected, (expected, actual)
           PY
-      - name: Record evidence
-        if: always()
+  verify:
+    if: always()
+    needs: [secrets, project]
+    runs-on: ubuntu-latest
+    timeout-minutes: 1
+    steps:
+      - name: Require both jobs
+        env:
+          SCAN: ${{ needs.secrets.result }}
+          PROJECT: ${{ needs.project.result }}
         run: |
-          printf '### Verification · %s\nAutomated result: %s. See step logs for evidence.\n\nIndependent review, manual checks and rollback require separate confirmation.\n' "$GITHUB_SHA" "${{ job.status }}" >> "$GITHUB_STEP_SUMMARY"
+          echo "Gitleaks $SCAN | Project $PROJECT | $GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"
+          test "$SCAN" = success && test "$PROJECT" = success
