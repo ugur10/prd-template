@@ -1,6 +1,5 @@
 """Run against index.html and the downloaded single file with Playwright."""
 from pathlib import Path
-from tempfile import TemporaryDirectory
 from playwright.sync_api import sync_playwright,expect
 import json, os, sys
 
@@ -18,6 +17,12 @@ def check_page(browser, width):
     def fits():
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"),width
     expect(field("Brief title")).to_have_value("Smart Trading Alerts")
+    page.evaluate("window.print=()=>{window.didPrint=!document.querySelector('#preview').hidden}")
+    button("Export").click()
+    button("Print or save PDF").press("Enter")
+    assert page.evaluate("window.didPrint"),"Printing must open the full preview first"
+    assert page.evaluate("new Set([...document.querySelectorAll('[id]')].map(e=>e.id)).size===document.querySelectorAll('[id]').length")
+    button("Edit").click()
     expect(page.locator(".waffle .on")).to_have_count(40)
     button("Change cover").click()
     button("Aurora").click()

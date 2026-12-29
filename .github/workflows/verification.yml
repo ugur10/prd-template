@@ -27,7 +27,7 @@ jobs:
             -e GIT_CONFIG_COUNT=1 -e GIT_CONFIG_KEY_0=safe.directory -e GIT_CONFIG_VALUE_0=/src \
             zricethezav/gitleaks:v8.28.0 git --redact --no-banner --log-opts="$range" .
   project:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
@@ -61,6 +61,12 @@ jobs:
           python -m pip install playwright==1.56.0
           python -m playwright install --with-deps chromium
           python tests/brief.py Brief.html
+      - uses: actions/upload-artifact@v4
+        if: github.event_name == 'push'
+        with:
+          name: brief-offline
+          path: Brief.html
+          if-no-files-found: error
   verify:
     if: always()
     needs: [secrets, project]
@@ -74,3 +80,30 @@ jobs:
         run: |
           echo "Gitleaks $SCAN | Project $PROJECT | $GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"
           test "$SCAN" = success && test "$PROJECT" = success
+
+  release:
+    needs: verify
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'ugur10/prd-template'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: brief-offline
+      - name: Publish the verified editor
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: brief-1.0.0
+        run: |
+          if draft=$(gh release view "$TAG" --json isDraft --jq .isDraft); then
+            if [[ "$draft" == true ]]; then
+              gh release upload "$TAG" Brief.html
+              gh release edit "$TAG" --target "$GITHUB_SHA" --draft=false
+            fi
+          else
+            gh release create "$TAG" Brief.html --target "$GITHUB_SHA" \
+              --title "Brief 1.0 · Visual PRD editor" \
+              --notes "Download Brief.html and open it in your browser. Drafts stay local. Use Export to keep a copy."
+          fi
