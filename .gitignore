@@ -18,3 +18,6 @@ Thumbs.db
 # Personal Notes (if you want to keep private notes in the repo)
 NOTES.md
 TODO.md
+
+# Generated standalone edition
+/Brief.html

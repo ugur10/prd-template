@@ -51,6 +51,16 @@ jobs:
           assert "## Post-Launch Plan" in expected
           assert actual == expected, (expected, actual)
           PY
+      - name: Check the standalone editor
+        run: |
+          node --check brief.js
+          go vet build.go
+          go run build.go
+          python3 -m venv "$RUNNER_TEMP/brief"
+          source "$RUNNER_TEMP/brief/bin/activate"
+          python -m pip install playwright==1.56.0
+          python -m playwright install --with-deps chromium
+          python tests/brief.py Brief.html
   verify:
     if: always()
     needs: [secrets, project]
