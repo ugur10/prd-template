@@ -1,15 +1,11 @@
-[![Product requirements · A Markdown template](docs/cover.png)](PRD_TEMPLATE.md)
+# Product requirements template
 
-**[Copy the template →](PRD_TEMPLATE.md)** · [Read the completed example](EXAMPLE_PRD.md)
+Turn a customer problem into a feature your team can measure.
 
-## Start with three questions
+**[Copy the Markdown template →](PRD_TEMPLATE.md)** · [Read the example](EXAMPLE_PRD.md)
 
-In the Smart Trading Alerts example, each answer turns into a requirement.
+[![Worked example filling in a trading alert requirement and its first-week adoption target of 40%](docs/demo.gif)](EXAMPLE_PRD.md)
 
-| Question | Example |
-| --- | --- |
-| Who needs this? | Traders who can’t watch prices all day. |
-| What should they be able to do? | Set a price alert and choose how to receive it. |
-| How will we know it helped? | Aim for 40% of users to create an alert in their first week. |
+Start with the **Executive Summary**. Name the problem, propose a change and pick one outcome to measure. In the Smart Trading Alerts example, the team measures how many people create their first alert within a week.
 
-Copy `PRD_TEMPLATE.md` into your project and keep only the sections your team needs.
+Copy `PRD_TEMPLATE.md` into your project and keep the sections your team needs.
