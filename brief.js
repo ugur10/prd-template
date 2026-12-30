@@ -103,7 +103,7 @@ function unsaved(operation, code) {
       ? "Another tab updated these briefs. "
       : "Local saving is unavailable. ") +
     "Export any edits before reloading. Existing drafts are untouched.";
-  console.error(JSON.stringify({ version: "1.0.0", operation, code }));
+  console.error(JSON.stringify({ version: "1.1.0", operation, code }));
 }
 function load() {
   try {
@@ -282,6 +282,34 @@ function edit() {
   $("#edit").setAttribute("aria-pressed", "true");
   showChapter(chapter);
 }
+// The overview follows the author's order, including free-form dates.
+function launchPath() {
+  const path = $("#launch-overview");
+  const rows = current().timeline;
+  path.replaceChildren();
+  if (!rows.length) {
+    path.append(button("Add the first milestone", () => {
+      showChapter("timeline");
+      $(".section-title button").click();
+    }, "start-path"));
+    return;
+  }
+  const heading = node("div", undefined, "launch-heading");
+  heading.append(node("h2", "Launch timeline"),
+    node("span", rows.filter(r => r[1] === "Complete").length + " of " + rows.length + " complete"));
+  const line = node("div", undefined, "launch-path");
+  rows.forEach(([title, state, when], i) => {
+    const step = button("", () => {
+      showChapter("timeline");
+      $$(".entry textarea:first-child")[i].focus();
+    });
+    step.dataset.stage = state;
+    step.append(node("small", when.trim() || "Date to set"),
+      node("b", title.trim() || "Untitled milestone"), node("span", state));
+    line.append(step);
+  });
+  path.append(heading, line);
+}
 function showChapter(k, addFocus = false) {
   chapter = k;
   $$("nav button").forEach((el) => el.setAttribute("aria-current", String(el.dataset.chapter === k)));
@@ -289,6 +317,8 @@ function showChapter(k, addFocus = false) {
     overview = k === "overview";
   $("#overview").hidden = !overview;
   list.hidden = overview;
+  $("#launch-overview").hidden = !overview;
+  if (overview) launchPath();
   $("#help").textContent = overview
     ? "Edit the text directly. Briefs stay in this browser."
     : "Click any field to edit it. Changes stay in this browser.";
