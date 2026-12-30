@@ -2,7 +2,7 @@
 
 Turn a product idea into a one-page brief with a measurable goal, milestones and risks.
 
-**[Open Brief →](https://brief-by-ugur.welcomingjaguar34.chatgpt.site)** · [Offline HTML](https://github.com/ugur10/prd-template/releases/download/brief-1.0.0/Brief.html) · [Markdown template](PRD_TEMPLATE.md)
+**[Open Brief →](https://brief-by-ugur.welcomingjaguar34.chatgpt.site)** · [Offline HTML](https://github.com/ugur10/prd-template/releases/download/brief-1.1.0/Brief.html) · [Markdown template](PRD_TEMPLATE.md)
 
 [![Changing the adoption target from 40% to 75%, switching the cover to Aurora and previewing the brief](docs/demo.gif)](https://brief-by-ugur.welcomingjaguar34.chatgpt.site)
 

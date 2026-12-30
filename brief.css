@@ -1290,3 +1290,40 @@ body:not([data-theme="Dusk"]) .waffle i.on {
     max-width: 31ch;
   }
 }
+
+#launch-overview {margin: 24px 0; padding-block: 20px 4px; border-top: 1px solid #dfdce8;}
+.launch-heading {display:flex; align-items:baseline; justify-content:space-between; flex-wrap:wrap; gap:8px; margin-bottom:16px;}
+.launch-heading span {font-size:.9rem; color:var(--accent);font-weight:600}
+.launch-path {display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px 0;}
+.launch-path button {
+  --dot:#79768f; --wash:#efeff4; position:relative; text-align:left;
+  display:flex; flex-direction:column; align-items:flex-start; gap:7px; padding:34px 12px 14px;
+  border-radius:10px; white-space:normal; min-width:0; overflow-wrap:anywhere;
+}
+.launch-path [data-stage="Complete"] {--dot:#18765c;--wash:#daf5e8}
+.launch-path [data-stage="In progress"] {--dot:var(--accent);--wash:#e8e0ff;background:#f1edfb}
+.launch-path button:before {content:"";position:absolute;top:16px;left:0;right:0;height:2px;background:#dcd9ea}
+.launch-path button:first-child:before {left:14px}
+.launch-path button:last-child:before {width:14px}
+.launch-path button:only-child:before {display:none}
+.launch-path button:after {content:"";position:absolute;left:14px;top:11px;width:12px;height:12px;background:var(--dot);box-shadow:0 0 0 4px var(--wash);border-radius:50%}
+.launch-path small,.launch-path span {font-size:.875rem; color:#595567;line-height:1.25}
+.launch-path b {font-size:1rem;letter-spacing:-.03em;line-height:1.25;margin-bottom:5px}
+.launch-path span {color:var(--dot);background:var(--wash);margin-top:auto;padding:4px 9px;border-radius:6px}
+.launch-path [data-stage="Planned"] span {color:#504e64}
+.launch-path button:hover,.launch-path button:focus-visible,.row:focus-within {background:#ede9fb;box-shadow:inset 0 0 0 1px #af9ae9}
+.start-path {color:var(--accent);padding:10px 0}
+@media(max-width:760px){
+  .launch-path{grid-template-columns:1fr;gap:0}
+  .launch-path button{padding:12px 9px 13px 38px;gap:4px}
+  .launch-path button:after{top:21px}
+  .launch-path button:before,.launch-path button:first-child:before,.launch-path button:last-child:before{top:0;bottom:0;left:19px;width:2px;height:auto}
+  .launch-path button:first-child:before{top:22px}
+  .launch-path button:last-child:before{bottom:calc(100% - 22px)}
+}
+@media(prefers-reduced-motion:no-preference){
+  .launch-path button{transition:background .18s}
+  .launch-path button:after{transition:scale .2s}
+  .launch-path button:hover:after{scale:1.24}
+}
+@media print{#launch-overview{display:none}}

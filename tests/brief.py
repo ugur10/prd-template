@@ -17,6 +17,11 @@ def check_page(browser, width):
     def fits():
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"),width
     expect(field("Brief title")).to_have_value("Smart Trading Alerts")
+    page.locator(".launch-path button").nth(1).press("Enter")
+    expect(page.locator(".entry textarea").nth(2)).to_be_focused()
+    page.locator(".entry textarea").nth(2).fill("Price alerts <review>")
+    button("Overview").click()
+    expect(page.locator(".launch-path")).to_contain_text("Price alerts <review>")
     page.evaluate("window.print=()=>{window.didPrint=!document.querySelector('#preview').hidden}")
     button("Export").click()
     button("Print or save PDF").press("Enter")
