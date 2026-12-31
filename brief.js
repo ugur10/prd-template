@@ -37,6 +37,7 @@ const empty = () => ({
 });
 const example = {
   theme: "Dusk",
+  journey: "Open a chart\nSet a threshold\nChoose a channel\nReceive an alert",
   title: "Smart Trading Alerts",
   owner: "Ugur Yavas",
   launch: "Q1 2026",
@@ -74,7 +75,7 @@ let last = null,
 const current = () => store.items[store.active];
 function valid(doc) {
   return (
-    doc &&
+    doc && (doc.journey === undefined || typeof doc.journey === "string") &&
     Object.keys(empty()).every((k) => {
       if (Object.hasOwn(section, k))
         return (
@@ -103,7 +104,7 @@ function unsaved(operation, code) {
       ? "Another tab updated these briefs. "
       : "Local saving is unavailable. ") +
     "Use Save .md before reloading. Existing drafts are untouched.";
-  console.error(JSON.stringify({ version: "1.2.0", operation, code }));
+  console.error(JSON.stringify({ version: "1.3.0", operation, code }));
 }
 function load() {
   try {
@@ -310,6 +311,49 @@ function launchPath() {
   });
   path.append(heading, line);
 }
+function stepsFor(d) {
+  return (d.journey || "").split("\n").map(value => value.trim()).filter(Boolean);
+}
+function userFlow(d, editable) {
+  const area = node("section", undefined, "flow-studio");
+  const head = node("div", undefined, "flow-heading");
+  const status = node("span");
+  head.append(node("h3", "User flow"), status);
+  const path = node("ol", undefined, "journey");
+  area.append(head, path);
+  function refresh() {
+    const steps = stepsFor(d);
+    path.replaceChildren(...steps.map((title, i) => {
+      const item = node("li");
+      item.append(node("span", String(i+1).padStart(2, "0")), node("b", title));
+      return item;
+    }));
+    path.hidden = !steps.length;
+  }
+  function coverage() {
+    const scope = d.scope.filter(r => r[1] === "Must have");
+    const covered = scope.filter(r => r[2].trim()).length;
+    status.textContent = scope.length ? covered+" / "+scope.length+" must-haves with criteria" : "No must-haves";
+    status.classList.toggle("missing", covered < scope.length);
+  }
+  if (editable) {
+    const input = node("textarea");
+    input.setAttribute("aria-label", "User flow");
+    input.rows = 3;
+    input.value = d.journey || "";
+    input.placeholder = "Open the dashboard\nChoose a threshold\nConfirm the alert";
+    input.oninput = () => {
+      if (input.value) d.journey = input.value;
+      else delete d.journey;
+      refresh();
+      save();
+    };
+    area.append(node("small", "One step per line. The diagram follows the order you enter."), input);
+  }
+  refresh();
+  coverage();
+  return { area, coverage };
+}
 function showChapter(k, addFocus = false) {
   chapter = k;
   $$("nav button").forEach((el) => el.setAttribute("aria-current", String(el.dataset.chapter === k)));
@@ -338,6 +382,8 @@ function showChapter(k, addFocus = false) {
     add.prepend(icon("plus"));
     header.append(node("h2", spec.title), add);
     list.replaceChildren(header);
+    const flow = k === "scope" && userFlow(current(), true);
+    if (flow) list.append(flow.area);
     if (!rows.length) list.append(node("p", "Add the first " + spec.item + " to this brief.", "zero"));
     for (const [i, row] of rows.entries()) {
       const card = node("div", undefined, "row " + k);
@@ -351,6 +397,7 @@ function showChapter(k, addFocus = false) {
         el.setAttribute("aria-label", label);
         el.oninput = () => {
           row[j] = el.value;
+          if (flow && j===2) flow.coverage();
           fit(el);
           save();
         };
@@ -380,6 +427,7 @@ function showChapter(k, addFocus = false) {
         }[k][pick.selectedIndex]);
       pick.onchange = () => {
         row[1] = pick.value;
+        if (flow) flow.coverage();
         color();
         save();
       };
@@ -442,6 +490,7 @@ function preview() {
   metric.append(dots, node("h2", "Success metric"), score, node("p", d.metric || "—"));
   div.append(prose, metric);
   panel.append(div);
+  if (stepsFor(d).length) panel.append(userFlow(d,false).area);
   for (const [k, s] of Object.entries(section)) {
     if (!d[k].length) continue;
     const part = node("section", undefined, "summary");
@@ -484,12 +533,14 @@ function markdown() {
     lines.push("## " + heading, "", ...d[k].split("\n").map(esc), "");
   }
   lines.push("## Success metric", "", d.goal + "% · " + esc(d.metric), "");
+  const steps = stepsFor(d);
+  if (steps.length) lines.push("## User flow", "", ...steps.map((v,i)=>(i+1)+". "+esc(v)), "");
   for (const [k, s] of Object.entries(section)) {
     if (!d[k].length) continue;
     lines.push("## " + s.title, "");
     for (const [name, level, detail] of d[k])
       lines.push(
-        "- **" + esc(name || "Untitled") + "** (" + level + ")" + (detail ? " — " + esc(detail) : ""),
+        "- **" + esc(name || "Untitled") + "** (" + level + ")" + (detail && k==="scope" && level!=="Out of scope" ? "\n  - [ ] "+esc(detail) : detail ? " — "+esc(detail) : ""),
       );
     lines.push("");
   }

@@ -97,7 +97,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          TAG: brief-1.2.0
+          TAG: brief-1.3.0
         run: |
           if draft=$(gh release view "$TAG" --json isDraft --jq .isDraft); then
             if [[ "$draft" == true ]]; then
@@ -106,6 +106,6 @@ jobs:
             fi
           else
             gh release create "$TAG" Brief.html PRD.md --target "$GITHUB_SHA" \
-              --title "Brief 1.2 · One-page PRD template" \
+              --title "Brief 1.3 · User flows and acceptance criteria" \
               --notes "Open PRD.md in any text editor or use Brief.html in your browser. Choose Save .md to download your work."
           fi

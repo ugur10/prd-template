@@ -2,7 +2,7 @@
 
 **[Download the one-page template (.md)](https://github.com/ugur10/prd-template/releases/latest/download/PRD.md)** · **[Start a blank PRD in Brief ↗](https://brief-by-ugur.welcomingjaguar34.chatgpt.site/#new)**
 
-Open the file in any text editor and replace the prompts. Brief saves drafts in this browser. **Save .md** downloads a copy.
+Open the file in any text editor and replace the prompts. Under **Scope**, enter a user flow one step per line and add acceptance criteria. Brief saves drafts in this browser. **Save .md** downloads a copy.
 
 <details>
 <summary>Copy the template here</summary>

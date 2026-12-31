@@ -46,6 +46,9 @@ def check_page(browser, width):
                               ("Timeline","Add milestone","Milestone","Test milestone"),
                               ("Risks","Add risk","Risk","Test risk")]:
         button(tab).click()
+        if tab == "Scope":
+            field("User flow").fill("Open dashboard\nSelect <alert>\nReview settings")
+            expect(page.locator(".journey li")).to_have_count(3)
         button(add).click()
         page.get_by_label(term+" name",exact=True).last.fill(name)
         fits()
@@ -57,6 +60,7 @@ def check_page(browser, width):
     with page.expect_download() as d:
         button("Download Markdown").click()
     data = d.value.path().read_text()
+    assert '## User flow' in data and '2. Select &lt;alert&gt;' in data
     assert 'Test milestone' in data and '99%' in data and '<script>' not in data
     button("Edit").click()
     button("Open briefs").click()
