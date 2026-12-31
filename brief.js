@@ -102,8 +102,8 @@ function unsaved(operation, code) {
     (code === "CHANGED_ELSEWHERE"
       ? "Another tab updated these briefs. "
       : "Local saving is unavailable. ") +
-    "Export any edits before reloading. Existing drafts are untouched.";
-  console.error(JSON.stringify({ version: "1.1.0", operation, code }));
+    "Use Save .md before reloading. Existing drafts are untouched.";
+  console.error(JSON.stringify({ version: "1.2.0", operation, code }));
 }
 function load() {
   try {
@@ -507,7 +507,7 @@ function download() {
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 5000);
 }
-$("#download").onclick = () => {
+$("#save-md").onclick = $("#download").onclick = () => {
   menusOff();
   download();
 };
@@ -545,7 +545,20 @@ window.addEventListener("storage", (e) => {
   if (e.key === key && e.newValue !== last && !blocked) unsaved("save", "CHANGED_ELSEWHERE");
 });
 for (let i = 0; i < 100; i++) $(".waffle").append(node("i"));
+// Consume the link once so a refresh resumes the document being edited.
+function startFromLink() {
+  if (location.hash !== "#new") return false;
+  history.replaceState(history.state, "", location.href.split("#")[0]);
+  const blank = empty();
+  const serialized = JSON.stringify(blank);
+  const existing = store.items.findIndex((doc) => JSON.stringify(doc) === serialized);
+  openProject(existing < 0 ? store.items.push(blank) - 1 : existing);
+  return true;
+}
 load();
-forms();
-save();
+if (!startFromLink()) {
+  forms();
+  save();
+}
+window.addEventListener("hashchange", startFromLink);
 document.fonts.ready.then(refit);
