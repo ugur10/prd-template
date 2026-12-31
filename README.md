@@ -59,3 +59,7 @@ python tests/brief.py Brief.html
 ```
 
 </details>
+
+Ugur Yavas dedicates [PRD.md](PRD.md), [PRD_TEMPLATE.md](PRD_TEMPLATE.md) and the copyable template above to the public domain under [CC0 1.0](LICENSES/CC0-1.0.txt). Use them without attribution.
+
+[MIT License](LICENSE) for the editor and completed example · [Font notices](type.css)
