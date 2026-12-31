@@ -2,7 +2,7 @@
 
 **[Download the one-page template (.md)](https://github.com/ugur10/prd-template/releases/latest/download/PRD.md)** · **[Start a blank PRD in Brief ↗](https://brief-by-ugur.welcomingjaguar34.chatgpt.site/#new)**
 
-Open the file in any text editor and replace the prompts. Brief saves drafts in this browser. **Save .md** downloads a copy.
+Open the file in any text editor and replace the prompts. Under **Scope**, enter a user flow one step per line and add acceptance criteria. Brief saves drafts in this browser. **Save .md** downloads a copy.
 
 <details>
 <summary>Copy the template here</summary>
@@ -63,3 +63,5 @@ python tests/brief.py Brief.html
 Ugur Yavas dedicates [PRD.md](PRD.md), [PRD_TEMPLATE.md](PRD_TEMPLATE.md) and the copyable template above to the public domain under [CC0 1.0](LICENSES/CC0-1.0.txt). Use them without attribution.
 
 [MIT License](LICENSE) for the editor and completed example · [Font notices](type.css)
+
+Reopen a Markdown file from Brief 1.3 using **Brief → Open Brief .md as a copy**. Use an unchanged export up to 1 MB. The new copy uses the default cover.

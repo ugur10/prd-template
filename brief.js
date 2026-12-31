@@ -37,6 +37,7 @@ const empty = () => ({
 });
 const example = {
   theme: "Dusk",
+  journey: "Open a chart\nSet a threshold\nChoose a channel\nReceive an alert",
   title: "Smart Trading Alerts",
   owner: "Ugur Yavas",
   launch: "Q1 2026",
@@ -74,7 +75,7 @@ let last = null,
 const current = () => store.items[store.active];
 function valid(doc) {
   return (
-    doc &&
+    doc && (doc.journey === undefined || typeof doc.journey === "string") &&
     Object.keys(empty()).every((k) => {
       if (Object.hasOwn(section, k))
         return (
@@ -103,7 +104,7 @@ function unsaved(operation, code) {
       ? "Another tab updated these briefs. "
       : "Local saving is unavailable. ") +
     "Use Save .md before reloading. Existing drafts are untouched.";
-  console.error(JSON.stringify({ version: "1.2.0", operation, code }));
+  console.error(JSON.stringify({ version: "1.3.0", operation, code }));
 }
 function load() {
   try {
@@ -310,6 +311,51 @@ function launchPath() {
   });
   path.append(heading, line);
 }
+function stepsFor(d) {
+  return (d.journey || "").split("\n").map(value => value.trim()).filter(Boolean);
+}
+function userFlow(d, editable) {
+  const area = node("section", undefined, "flow-studio");
+  const head = node("div", undefined, "flow-heading");
+  const status = node("span");
+  head.append(node("h3", "User flow"), status);
+  const path = node("ol", undefined, "journey");
+  area.append(head);
+  function refresh() {
+    const steps = stepsFor(d);
+    path.replaceChildren(...steps.map((title, i) => {
+      const item = node("li");
+      item.append(node("span", String(i+1).padStart(2, "0")), node("b", title));
+      return item;
+    }));
+    path.hidden = !steps.length;
+  }
+  function coverage() {
+    const scope = d.scope.filter(r => r[1] === "Must have");
+    const covered = scope.filter(r => r[2].trim()).length;
+    status.textContent = scope.length ? covered+" / "+scope.length+" must-haves with criteria" : "No must-haves";
+    status.classList.toggle("missing", covered < scope.length);
+  }
+  if (editable) {
+    const input = node("textarea");
+    input.setAttribute("aria-label", "User flow");
+    input.rows = 3;
+    input.value = d.journey || "";
+    input.placeholder = "Open the dashboard\nChoose a threshold\nConfirm the alert";
+    input.oninput = () => {
+      if (input.value) d.journey = input.value;
+      else delete d.journey;
+      fit(input);
+      refresh();
+      save();
+    };
+    area.append(node("small", "One step per line. The diagram follows the order you enter."), input);
+  }
+  area.append(path);
+  refresh();
+  coverage();
+  return { area, coverage };
+}
 function showChapter(k, addFocus = false) {
   chapter = k;
   $$("nav button").forEach((el) => el.setAttribute("aria-current", String(el.dataset.chapter === k)));
@@ -338,6 +384,8 @@ function showChapter(k, addFocus = false) {
     add.prepend(icon("plus"));
     header.append(node("h2", spec.title), add);
     list.replaceChildren(header);
+    const flow = k === "scope" && userFlow(current(), true);
+    if (flow) list.append(flow.area);
     if (!rows.length) list.append(node("p", "Add the first " + spec.item + " to this brief.", "zero"));
     for (const [i, row] of rows.entries()) {
       const card = node("div", undefined, "row " + k);
@@ -351,6 +399,7 @@ function showChapter(k, addFocus = false) {
         el.setAttribute("aria-label", label);
         el.oninput = () => {
           row[j] = el.value;
+          if (flow && j===2) flow.coverage();
           fit(el);
           save();
         };
@@ -380,6 +429,7 @@ function showChapter(k, addFocus = false) {
         }[k][pick.selectedIndex]);
       pick.onchange = () => {
         row[1] = pick.value;
+        if (flow) flow.coverage();
         color();
         save();
       };
@@ -442,6 +492,7 @@ function preview() {
   metric.append(dots, node("h2", "Success metric"), score, node("p", d.metric || "—"));
   div.append(prose, metric);
   panel.append(div);
+  if (stepsFor(d).length) panel.append(userFlow(d,false).area);
   for (const [k, s] of Object.entries(section)) {
     if (!d[k].length) continue;
     const part = node("section", undefined, "summary");
@@ -458,7 +509,7 @@ function preview() {
 }
 $("#edit").onclick = edit;
 $("#view").onclick = preview;
-function markdown() {
+function markdown(d = current()) {
   const esc = (v) =>
     v
       .replaceAll("&", "&amp;")
@@ -466,7 +517,6 @@ function markdown() {
       .replaceAll(">", "&gt;")
       .replace(/[\\`*_{}\[\]()#+.!|~=-]/g, "\\$&")
       .replace(/\r?\n/g, " ");
-  const d = current();
   const lines = [
     "# " + esc(d.title || "Untitled brief"),
     "",
@@ -484,17 +534,90 @@ function markdown() {
     lines.push("## " + heading, "", ...d[k].split("\n").map(esc), "");
   }
   lines.push("## Success metric", "", d.goal + "% · " + esc(d.metric), "");
+  const steps = stepsFor(d);
+  if (steps.length) lines.push("## User flow", "", ...steps.map((v,i)=>(i+1)+". "+esc(v)), "");
   for (const [k, s] of Object.entries(section)) {
     if (!d[k].length) continue;
     lines.push("## " + s.title, "");
-    for (const [name, level, detail] of d[k])
-      lines.push(
-        "- **" + esc(name || "Untitled") + "** (" + level + ")" + (detail ? " — " + esc(detail) : ""),
-      );
+    for (const [name, level, detail] of d[k]) {
+      const line = "- **" + esc(name || "Untitled") + "** (" + level + ")";
+      if (k === "scope" && level !== "Out of scope") {
+        lines.push(line);
+        for (const check of detail.split("\n").map(v => v.trim()).filter(Boolean))
+          lines.push("  - [ ] " + esc(check));
+      } else lines.push(line + (detail ? " — " + esc(detail) : ""));
+    }
     lines.push("");
   }
   return lines.join("\n");
 }
+// Only read this editor's own Markdown dialect. Refuse partial imports.
+function readExport(source) {
+  const doc = empty();
+  const raw = s => s.replace(/\\([\\`*_{}\[\]()#+.!|~=-])/g, "$1")
+    .replaceAll("&lt;", "<").replaceAll("&gt;", ">").replaceAll("&amp;", "&");
+  const lines = source.split("\n");
+  let i = 0;
+  function take(prefix) {
+    const line = lines[i++];
+    if (!line?.startsWith(prefix)) throw Error("Missing section");
+    return raw(line.slice(prefix.length));
+  }
+  doc.title = take("# ");
+  i++;
+  doc.phase = take("**Status**  ");
+  i++;
+  doc.owner = take("**Owner**  ");
+  i++;
+  doc.launch = take("**Launch**  ");
+  i++;
+  for (const k of ["problem", "solution"]) {
+    i += 2;
+    const start = i;
+    while (i < lines.length && !lines[i].startsWith("## ")) i++;
+    doc[k] = raw(lines.slice(start, i-1).join("\n"));
+  }
+  i += 2;
+  const score = take("").match(/^(\d+)% · (.*)$/);
+  doc.goal = Number(score[1]);
+  doc.metric = score[2];
+  i++;
+  if (lines[i] === "## User flow") {
+    i += 2;
+    const steps = [];
+    while (lines[i]) steps.push(take((steps.length+1) + ". "));
+    doc.journey = steps.join("\n");
+    i++;
+  }
+  for (const [k, spec] of Object.entries(section)) {
+    if (lines[i] !== "## " + spec.title) continue;
+    i += 2;
+    while (lines[i]) {
+      const [, name, level, detail] = lines[i++].match(/^- \*\*(.*?)\*\* \(([^)]+)\)(?: — (.*))?$/);
+      const checks = [];
+      while (lines[i]?.startsWith("  - [ ] ")) checks.push(take("  - [ ] "));
+      doc[k].push([raw(name), level, checks.length ? checks.join("\n") : raw(detail || "")]);
+    }
+    i++;
+  }
+  if (!valid(doc) || markdown(doc) !== source) throw Error("Unsupported Markdown");
+  return doc;
+}
+$("#import-md").onclick = () => $("#read-md").click();
+$("#read-md").onchange = async e => {
+  const file = e.target.files[0];
+  if (!file) return;
+  e.target.value = "";
+  try {
+    if (file.size > 1024 * 1024) throw Error("Too large");
+    const doc = readExport((await file.text()).replaceAll("\r\n", "\n"));
+    openProject(store.items.push(doc) - 1);
+    toast("Opened as a new brief");
+  } catch {
+    console.error(JSON.stringify({ version:"1.3.0", operation:"import", code:"UNSUPPORTED_FILE" }));
+    toast("Choose an unmodified Brief Markdown export up to 1 MB.");
+  }
+};
 function download() {
   const file = new Blob([markdown()], { type: "text/markdown;charset=utf-8" });
   const a = node("a");

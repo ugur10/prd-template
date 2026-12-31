@@ -46,6 +46,13 @@ def check_page(browser, width):
                               ("Timeline","Add milestone","Milestone","Test milestone"),
                               ("Risks","Add risk","Risk","Test risk")]:
         button(tab).click()
+        if tab == "Scope":
+            field("User flow").fill("Enter another step\n" * 8)
+            assert field("User flow").evaluate("e => e.scrollHeight <= e.clientHeight + 2")
+            field("Requirement details").first.fill("Given A\nThen B")
+            field("Requirement details").nth(1).fill("  ")
+            field("User flow").fill("Open dashboard\nSelect <alert>\nReview C:\\test settings")
+            expect(page.locator(".journey li")).to_have_count(3)
         button(add).click()
         page.get_by_label(term+" name",exact=True).last.fill(name)
         fits()
@@ -57,6 +64,8 @@ def check_page(browser, width):
     with page.expect_download() as d:
         button("Download Markdown").click()
     data = d.value.path().read_text()
+    assert "  - [ ] Given A\n  - [ ] Then B" in data and "[ ]   " not in data
+    assert '## User flow'  in data and '2. Select &lt;alert&gt;' in data
     assert 'Test milestone' in data and '99%' in data and '<script>' not in data
     button("Edit").click()
     button("Open briefs").click()
@@ -80,6 +89,11 @@ def check_page(browser, width):
     button("Preview").click()
     expect(page.locator(".reading")).to_contain_text("A long name with many words to test wrapping")
     fits()
+    button("Edit").click()
+    page.locator("#read-md").set_input_files(dict(name="saved.md",mimeType="text/markdown",buffer=data.encode()))
+    expect(field("Owner")).not_to_have_value("A long name with many words to test wrapping")
+    assert page.evaluate("markdown()") == data
+    assert page.evaluate("store.items.length") == 3
     assert not errors,errors
     page.close()
 
