@@ -320,7 +320,7 @@ function userFlow(d, editable) {
   const status = node("span");
   head.append(node("h3", "User flow"), status);
   const path = node("ol", undefined, "journey");
-  area.append(head, path);
+  area.append(head);
   function refresh() {
     const steps = stepsFor(d);
     path.replaceChildren(...steps.map((title, i) => {
@@ -345,11 +345,13 @@ function userFlow(d, editable) {
     input.oninput = () => {
       if (input.value) d.journey = input.value;
       else delete d.journey;
+      fit(input);
       refresh();
       save();
     };
     area.append(node("small", "One step per line. The diagram follows the order you enter."), input);
   }
+  area.append(path);
   refresh();
   coverage();
   return { area, coverage };
@@ -507,7 +509,7 @@ function preview() {
 }
 $("#edit").onclick = edit;
 $("#view").onclick = preview;
-function markdown() {
+function markdown(d = current()) {
   const esc = (v) =>
     v
       .replaceAll("&", "&amp;")
@@ -515,7 +517,6 @@ function markdown() {
       .replaceAll(">", "&gt;")
       .replace(/[\\`*_{}\[\]()#+.!|~=-]/g, "\\$&")
       .replace(/\r?\n/g, " ");
-  const d = current();
   const lines = [
     "# " + esc(d.title || "Untitled brief"),
     "",
@@ -538,14 +539,85 @@ function markdown() {
   for (const [k, s] of Object.entries(section)) {
     if (!d[k].length) continue;
     lines.push("## " + s.title, "");
-    for (const [name, level, detail] of d[k])
-      lines.push(
-        "- **" + esc(name || "Untitled") + "** (" + level + ")" + (detail && k==="scope" && level!=="Out of scope" ? "\n  - [ ] "+esc(detail) : detail ? " — "+esc(detail) : ""),
-      );
+    for (const [name, level, detail] of d[k]) {
+      const line = "- **" + esc(name || "Untitled") + "** (" + level + ")";
+      if (k === "scope" && level !== "Out of scope") {
+        lines.push(line);
+        for (const check of detail.split("\n").map(v => v.trim()).filter(Boolean))
+          lines.push("  - [ ] " + esc(check));
+      } else lines.push(line + (detail ? " — " + esc(detail) : ""));
+    }
     lines.push("");
   }
   return lines.join("\n");
 }
+// Only read this editor's own Markdown dialect. Refuse partial imports.
+function readExport(source) {
+  const doc = empty();
+  const raw = s => s.replace(/\\([\`*_{}\[\]()#+.!|~=-])/g, "$1")
+    .replaceAll("&lt;", "<").replaceAll("&gt;", ">").replaceAll("&amp;", "&");
+  const lines = source.split("\n");
+  let i = 0;
+  function take(prefix) {
+    const line = lines[i++];
+    if (!line?.startsWith(prefix)) throw Error("Missing section");
+    return raw(line.slice(prefix.length));
+  }
+  doc.title = take("# ");
+  i++;
+  doc.phase = take("**Status**  ");
+  i++;
+  doc.owner = take("**Owner**  ");
+  i++;
+  doc.launch = take("**Launch**  ");
+  i++;
+  for (const k of ["problem", "solution"]) {
+    i += 2;
+    const start = i;
+    while (i < lines.length && !lines[i].startsWith("## ")) i++;
+    doc[k] = raw(lines.slice(start, i-1).join("\n"));
+  }
+  i += 2;
+  const score = take("").match(/^(\d+)% · (.*)$/);
+  doc.goal = Number(score[1]);
+  doc.metric = score[2];
+  i++;
+  if (lines[i] === "## User flow") {
+    i += 2;
+    const steps = [];
+    while (lines[i]) steps.push(take((steps.length+1) + ". "));
+    doc.journey = steps.join("\n");
+    i++;
+  }
+  for (const [k, spec] of Object.entries(section)) {
+    if (lines[i] !== "## " + spec.title) continue;
+    i += 2;
+    while (lines[i]) {
+      const [, name, level, detail] = lines[i++].match(/^- \*\*(.*?)\*\* \(([^)]+)\)(?: — (.*))?$/);
+      const checks = [];
+      while (lines[i]?.startsWith("  - [ ] ")) checks.push(take("  - [ ] "));
+      doc[k].push([raw(name), level, checks.length ? checks.join("\n") : raw(detail || "")]);
+    }
+    i++;
+  }
+  if (!valid(doc) || markdown(doc) !== source) throw Error("Unsupported Markdown");
+  return doc;
+}
+$("#import-md").onclick = () => $("#read-md").click();
+$("#read-md").onchange = async e => {
+  const file = e.target.files[0];
+  if (!file) return;
+  e.target.value = "";
+  try {
+    if (file.size > 1024 * 1024) throw Error("Too large");
+    const doc = readExport((await file.text()).replaceAll("\r\n", "\n"));
+    openProject(store.items.push(doc) - 1);
+    toast("Opened as a new brief");
+  } catch {
+    console.error(JSON.stringify({ version:"1.3.0", operation:"import", code:"UNSUPPORTED_FILE" }));
+    toast("Choose an unmodified Brief Markdown export up to 1 MB.");
+  }
+};
 function download() {
   const file = new Blob([markdown()], { type: "text/markdown;charset=utf-8" });
   const a = node("a");

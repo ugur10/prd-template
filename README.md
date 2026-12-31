@@ -63,3 +63,5 @@ python tests/brief.py Brief.html
 Ugur Yavas dedicates [PRD.md](PRD.md), [PRD_TEMPLATE.md](PRD_TEMPLATE.md) and the copyable template above to the public domain under [CC0 1.0](LICENSES/CC0-1.0.txt). Use them without attribution.
 
 [MIT License](LICENSE) for the editor and completed example · [Font notices](type.css)
+
+Reopen a Markdown file from Brief 1.3 using **Brief → Open Brief .md as a copy**. Use an unchanged export up to 1 MB. The new copy uses the default cover.

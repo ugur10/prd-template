@@ -1349,3 +1349,6 @@ body:not([data-theme="Dusk"]) .waffle i.on {
 .journey li+li:before{content:"→";color:#7654c9;position:absolute;left:-18px;top:45%}
 @media(max-width:600px){.journey:not([hidden]){display:grid;grid-template-columns:minmax(0,1fr)}.journey li span{display:inline;margin-right:8px}.journey li+li:before{content:"↓";top:-21px;left:12px}}
 @media print{.journey li:last-child,.journey li:last-child span{color:#211a31;background:white}}
+
+#read-md[hidden]{display:none}
+.flow-studio textarea{overflow-y:auto;max-height:55vh}
