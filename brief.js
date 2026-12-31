@@ -554,7 +554,7 @@ function markdown(d = current()) {
 // Only read this editor's own Markdown dialect. Refuse partial imports.
 function readExport(source) {
   const doc = empty();
-  const raw = s => s.replace(/\\([\`*_{}\[\]()#+.!|~=-])/g, "$1")
+  const raw = s => s.replace(/\\([\\`*_{}\[\]()#+.!|~=-])/g, "$1")
     .replaceAll("&lt;", "<").replaceAll("&gt;", ">").replaceAll("&amp;", "&");
   const lines = source.split("\n");
   let i = 0;

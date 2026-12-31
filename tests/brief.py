@@ -51,7 +51,7 @@ def check_page(browser, width):
             assert field("User flow").evaluate("e => e.scrollHeight <= e.clientHeight + 2")
             field("Requirement details").first.fill("Given A\nThen B")
             field("Requirement details").nth(1).fill("  ")
-            field("User flow").fill("Open dashboard\nSelect <alert>\nReview settings")
+            field("User flow").fill("Open dashboard\nSelect <alert>\nReview C:\\test settings")
             expect(page.locator(".journey li")).to_have_count(3)
         button(add).click()
         page.get_by_label(term+" name",exact=True).last.fill(name)
