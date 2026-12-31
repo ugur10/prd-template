@@ -159,9 +159,7 @@ details {
 details[open] summary .icon:last-child {
   transform: rotate(180deg);
 }
-#outputs[open] .icon {
-  transform: none;
-}
+
 .menu {
   position: absolute;
   top: calc(100% + 10px);
@@ -228,7 +226,7 @@ hr {
   color: var(--ink);
 }
 .actions {
-  gap: 22px;
+  gap: 0;
 }
 #outputs .menu {
   left: auto;
@@ -247,7 +245,19 @@ hr {
 .solid:hover {
   background: #443767;
 }
+#save-md {
+  border-radius: 10px 0 0 10px;
+  padding-inline: 14px;
+  height: 42px;
+}
+#outputs summary {
+  border-radius: 0 10px 10px 0;
+  border-left: 1px solid #ffffff40;
+  height: 42px;
+  padding-inline: 10px;
+}
 #saved {
+  margin-right: 20px;
   font-size: 13px;
   color: var(--soft);
   gap: 6px;
@@ -326,9 +336,9 @@ hr {
 .cover :is(input:not([type="range"]), textarea):not([readonly]):hover,
 .cover :is(input:not([type="range"]), textarea):focus {
   background: #ffffff0d;
-  box-shadow:
-    0 0 0 5px #ffffff0d,
-    0 0 0 6px #ffffff50;
+  box-shadow: 0 0 0 5px #ffffff0d;
+  outline: 1px solid #ffffff80;
+  outline-offset: 5px;
 }
 .meta {
   gap: 22px;
@@ -768,11 +778,9 @@ footer a {
     height: 68px;
   }
   #saved {
+    margin-right: 12px;
     font-size: 0;
     gap: 0;
-  }
-  .actions {
-    gap: 12px;
   }
   .cover {
     min-height: 195px;
@@ -819,7 +827,6 @@ footer a {
   #saved {
     display: none;
   }
-  #outputs summary,
   .solid {
     padding: 9px 12px;
     font-size: 13px;
@@ -937,12 +944,16 @@ footer a {
   .bar {
     height: 61px;
   }
-  .actions .icon {
-    width: 16px;
+  #save-md .icon {
+    display: none;
   }
-  #outputs summary {
-    gap: 5px;
-    padding: 9px 10px;
+  #save-md, #outputs summary {
+    padding: 0 9px;
+    height: 38px;
+  }
+  .modes {
+    position: static;
+    transform: none;
   }
   .modes button {
     padding: 6px 9px;
@@ -989,23 +1000,18 @@ footer a {
   }
 }
 @media (max-width: 389px) {
-  #outputs summary {
-    font-size: 0;
-    gap: 0;
-    padding: 10px 13px;
+  #save-md, #outputs summary {
+    padding-inline: 6px;
   }
-  #outputs summary .icon {
-    width: 19px;
+  .modes button {
+    padding-inline: 6px;
   }
   #library summary {
     font-size: 19px;
     gap: 3px;
   }
   .brand {
-    width: 25px;
-  }
-  .modes {
-    left: 54%;
+    display: none;
   }
   .meta {
     font-size: 11px;

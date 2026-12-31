@@ -83,9 +83,40 @@ def check_page(browser, width):
     assert not errors,errors
     page.close()
 
+def check_start(browser, width):
+    page = browser.new_page(viewport={"width":width,"height":800}, offline=True)
+    page.set_default_timeout(3000)
+    url = target.as_uri()
+    title = page.get_by_label("Brief title", exact=True)
+    save = page.get_by_role("button", name="Save .md", exact=True)
+    page.goto(url + "#new")
+    expect(title).to_have_value("", timeout=1000)
+    expect(title).to_be_focused()
+    expect(save).to_be_visible()
+    assert page.evaluate("location.hash === ''")
+    page.goto(url + "#new")
+    expect(title).to_have_value("")
+    title.fill("Shared folders")
+    page.get_by_label("Problem", exact=True).fill("Teams lose track of files.")
+    page.reload()
+    expect(title).to_have_value("Shared folders")
+    with page.expect_download() as d:
+        save.click()
+    assert d.value.suggested_filename == "Shared-folders.md"
+    text = d.value.path().read_text()
+    assert "# Shared folders" in text and "Teams lose track" in text and "Trading Alerts" not in text
+    page.goto(url + "#new")
+    expect(title).to_have_value("")
+    page.get_by_role("button", name="Open briefs").click()
+    expect(page.locator("#projects button")).to_have_count(3)
+    page.get_by_role("button", name="Shared folders").click()
+    expect(page.get_by_label("Problem", exact=True)).to_have_value("Teams lose track of files.")
+    page.close()
+
 with sync_playwright() as p:
     b=p.chromium.launch(**({"executable_path":os.environ["CHROME"]} if os.getenv("CHROME") else {}))
     for w in [1360,800,390,320]:
+        check_start(b,w)
         check_page(b,w)
         print("Passed",w)
     pg=b.new_page()
@@ -103,5 +134,13 @@ with sync_playwright() as p:
     pg.get_by_label("Problem",exact=True).fill("private example")
     expect(pg.get_by_role("status").first).to_contain_text("Not saved")
     assert len(faults)>=2 and all("private" not in msg and set(json.loads(msg))=={"version","operation","code"} for msg in faults),faults
+    with pg.expect_download() as d:
+        pg.get_by_role("button", name="Save .md", exact=True).click()
+    assert "private example" in d.value.path().read_text()
     print(faults)
     b.close()
+
+starter = Path("PRD.md").read_text()
+readme = Path("README.md").read_text()
+assert f"```markdown\n{starter}```" in readme
+assert "/releases/latest/download/PRD.md" in readme and "/#new" in readme
